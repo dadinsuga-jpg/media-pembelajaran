@@ -638,8 +638,7 @@
                     data-page="home">Beranda</button> <button onclick="showPage('pseudocode')" class="tab-btn"
                     data-page="pseudocode">Pseudocode</button> <button onclick="showPage('flowchart')" class="tab-btn"
                     data-page="flowchart">Flowchart</button> <button onclick="showPage('analisis')" class="tab-btn"
-                    data-page="analisis">Analisis</button> <button onclick="showPage('guru')" class="tab-btn"
-                    data-page="guru">Guru</button>
+                    data-page="analisis">Analisis</button>
             </div>
         </div>
     </nav><!-- HOME PAGE -->
@@ -664,8 +663,8 @@
                 <div class="home-card cursor-pointer" onclick="showPage('analisis')">
                     <div class="icon-box icon-blue"><i data-lucide="check-circle" style="width:18px;height:18px"></i>
                     </div>
-                    <h3>Analisis &amp; Kirim</h3>
-                    <p>Periksa hasil kerja lalu kirim ke guru.</p>
+                    <h3>Analisis</h3>
+                    <p>Periksa kelengkapan dan kesesuaian pseudocode serta flowchart.</p>
                 </div>
             </div>
 
@@ -836,16 +835,13 @@ SELESAI"></textarea>
             <h2 data-template-id="analisis-title" class="canva-text text-xl font-bold mb-4">Analisis Pseudocode dan
                 Flowchart</h2>
             <p data-template-id="analisis-desc" class="canva-text mb-6">Klik tombol analisis untuk melihat bagian yang
-                sudah baik, perlu diperbaiki, dan saran perbaikan sebelum dikirim ke guru. Analisis akan menilai
-                kesesuaian pseudocode dan flowchart dengan studi kasus yang dipilih pada halaman Pseudocode.</p>
+                sudah baik, perlu diperbaiki, dan saran perbaikan. Analisis akan menilai
+                kesesuaian pseudocode dan flowchart dengan studi kasus yang dipilih pada halaman pseudocode.</p>
             <div class="action-row mb-6"><button onclick="runAnalysis()" class="btn-analysis"><i
-                        data-lucide="scan-search" style="width:16px;height:16px"></i> Analisis</button><button
-                    onclick="document.getElementById('submit-section').scrollIntoView({behavior:'smooth'});"
-                    class="btn-send"><i data-lucide="send" style="width:16px;height:16px"></i> Kirim ke Guru</button>
-            </div>
+                        data-lucide="scan-search" style="width:16px;height:16px"></i> Analisis</button></div>
             <div id="analysis-results" class="space-y-4 hidden">
                 <div id="analysis-score" class="bg-white p-4 rounded-lg border border-blue-100 shadow-sm">
-                    <h4 class="font-bold text-blue-700 mb-2">📊 Skor Kualitas Pseudocode dan Flowchart</h4>
+                    <h4 class="font-bold text-blue-700 mb-2">📊 Skor Kualitas Flowchart</h4>
                     <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
                         <div id="score-bar" class="bg-blue-500 h-4 rounded-full" style="width:0%"></div>
                     </div>
@@ -866,113 +862,16 @@ SELESAI"></textarea>
                     <ul id="suggest-list" class="text-sm text-gray-700 list-disc pl-5 space-y-1"></ul>
                 </div>
             </div>
-            <div id="submit-section" class="mt-8 bg-white rounded-xl p-6 border border-blue-100 shadow-sm">
-                <h3 data-template-id="submit-title" class="canva-text font-bold mb-4">Kirim Tugas ke Guru</h3>
-                <form id="submit-form" class="space-y-4">
-                    <div>
-                        <label for="nama-siswa" class="text-sm font-medium text-gray-700">Nama Siswa</label><input
-                            id="nama-siswa" type="text" required
-                            class="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-blue-400 focus:outline-none">
-                    </div>
-                    <div>
-                        <label for="kelas-siswa" class="text-sm font-medium text-gray-700">Kelas</label><input
-                            id="kelas-siswa" type="text" required placeholder="Contoh: X RPL 1"
-                            class="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-blue-400 focus:outline-none">
-                    </div>
-                    <div>
-                        <label for="judul-tugas" class="text-sm font-medium text-gray-700">Judul Tugas</label><input
-                            id="judul-tugas" type="text" required
-                            class="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-blue-400 focus:outline-none">
-                    </div><button type="submit" data-template-id="submit-btn"
-                        class="btn-send w-full justify-center py-3 rounded-lg font-semibold shadow hover:shadow-lg transition">📨
-                        Kirim Tugas ke Guru</button>
-                    <p id="submit-status" class="text-sm text-center hidden"></p>
-                </form>
-            </div>
-        </div>
-    </section><!-- GURU PAGE -->
-    <section id="page-guru" class="page">
-        <div class="max-w-6xl mx-auto px-4 py-8">
-            <h2 data-template-id="guru-title" class="canva-text text-xl font-bold mb-4"></h2>
-            <div id="guru-gate" class="max-w-sm mx-auto text-center py-12">
-                <p class="text-gray-600 mb-4">Masukkan kata sandi guru untuk melihat tugas siswa.</p><input
-                    id="guru-pass" type="password" placeholder="Kata sandi"
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-3 focus:border-blue-400 focus:outline-none">
-                <button onclick="loginGuru()"
-                    class="w-full py-2.5 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">Masuk</button>
-                <p id="guru-error" class="text-red-500 text-sm mt-2 hidden">Kata sandi salah.</p>
-            </div>
-            <div id="guru-content" class="hidden">
-                <div
-                    class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 bg-white rounded-xl border border-blue-100 p-4 shadow-sm">
-                    <p class="text-gray-500 text-sm">Total tugas masuk: <span id="guru-count"
-                            class="font-bold text-blue-700">0</span></p>
-                    <button onclick="deleteAllSubmissions()" id="delete-all-btn"
-                        class="px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed">Hapus
-                        Semua Tugas</button>
-                </div>
-                <div id="guru-list" class="space-y-4"></div>
-                <p id="guru-empty" class="text-gray-400 text-center py-8 hidden">Belum ada tugas yang masuk.</p>
-            </div>
         </div>
     </section>
     <div id="toast-container"></div>
     <script src="/_sdk/editing_sdk.js"></script>
-    <script src="/_sdk/data_sdk.js"></script>
     <script>
-        const studyCases = {
-            mudah: {
-                title: 'Mudah - Menentukan Nama Siswa',
-                text: 'Program menerima input nama siswa, lalu menyimpan nama tersebut sebagai data yang akan digunakan. Komponen utama: input dan proses.'
-            },
-            sedang: {
-                title: 'Sedang - Menghitung Total Belanja',
-                text: 'Program menerima input harga barang pertama dan harga barang kedua, menghitung total harga, lalu menampilkan total belanja. Komponen utama: input, proses, dan output.'
-            },
-            sulit: {
-                title: 'Sulit - Menentukan Kelulusan Siswa',
-                text: 'Program menerima input nilai siswa, memeriksa apakah nilai lebih besar atau sama dengan 75, lalu menampilkan keterangan Lulus atau Tidak Lulus. Komponen utama: input, proses, decision, dan output.'
-            }
-        };
-
         function showPage(name) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById('page-' + name).classList.add('active');
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.page === name));
-            if (name === 'flowchart') updateFlowchartCaseReminder();
             setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 0);
-        }
-
-        function selectStudyCase(level) {
-            const selected = studyCases[level];
-            if (!selected) return;
-            const soalEl = document.getElementById('soal-kasus');
-            const selectedBox = document.getElementById('selected-case-box');
-            const selectedText = document.getElementById('selected-case-text');
-            if (soalEl) soalEl.value = selected.title + '. ' + selected.text;
-            if (selectedBox) selectedBox.classList.remove('hidden');
-            if (selectedText) selectedText.textContent = selected.title + '. ' + selected.text;
-            document.querySelectorAll('.case-card').forEach(card => {
-                card.classList.remove('ring-2', 'ring-blue-400', 'border-blue-300');
-            });
-            const activeCard = document.getElementById('case-card-' + level);
-            if (activeCard) activeCard.classList.add('ring-2', 'ring-blue-400', 'border-blue-300');
-            updateFlowchartCaseReminder();
-            showToast('Studi kasus berhasil dipilih. Tulis pseudocode berdasarkan kasus tersebut.');
-        }
-
-        function updateFlowchartCaseReminder() {
-            const soalEl = document.getElementById('soal-kasus');
-            const reminder = document.getElementById('flowchart-case-reminder');
-            if (!reminder) return;
-            const value = soalEl ? soalEl.value.trim() : '';
-            if (value) {
-                reminder.textContent = 'Kasus yang digunakan: ' + value;
-                reminder.classList.remove('hidden');
-            } else {
-                reminder.textContent = 'Belum ada studi kasus yang dipilih. Kembali ke halaman Pseudocode lalu pilih salah satu studi kasus.';
-                reminder.classList.remove('hidden');
-            }
         }
 
 
@@ -994,10 +893,6 @@ SELESAI"></textarea>
         function goAnalysis() {
             showPage('analisis');
             setTimeout(() => { runAnalysis(); window.scrollTo({ top: 0, behavior: 'smooth' }); }, 50);
-        }
-        function goSubmit() {
-            showPage('analisis');
-            setTimeout(() => { runAnalysis(); const el = document.getElementById('submit-section'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 80);
         }
 
         function showToast(msg, type = 'success') {
@@ -1658,10 +1553,10 @@ SELESAI"></textarea>
 
             if (!soalKasus) {
                 minus(8);
-                fix.push('Soal atau kasus dari guru belum diisi. Analisis belum bisa mencocokkan tugas dengan masalah yang diminta.');
+                fix.push('Studi kasus belum dipilih. Analisis belum bisa mencocokkan hasil praktik dengan masalah yang diminta.');
                 suggest.push('Isi kolom Soal/Kasus pada halaman Flowchart sebelum menekan tombol Analisis.');
             } else {
-                good.push('Soal atau kasus dari guru sudah diisi dan dipakai sebagai dasar analisis.');
+                good.push('Studi kasus sudah dipilih dan dipakai sebagai dasar analisis.');
                 const keywords = getKeywords(soalKasus);
                 const match = countKeywordMatch(keywords, combinedWorkText);
                 const percent = keywords.length ? Math.round((match.count / keywords.length) * 100) : 0;
@@ -1672,7 +1567,7 @@ SELESAI"></textarea>
                         good.push('Isi flowchart/pseudocode sudah cukup sesuai dengan kata kunci pada soal/kasus.');
                     } else {
                         minus(15);
-                        fix.push('Isi flowchart/pseudocode belum cukup mencerminkan soal/kasus yang diberikan guru.');
+                        fix.push('Isi flowchart/pseudocode belum cukup mencerminkan studi kasus yang dipilih.');
                         suggest.push('Masukkan kata penting dari soal ke dalam simbol dan pseudocode, misalnya data input, proses perhitungan, kondisi, dan output yang diminta. Kata yang belum tampak: ' + match.missing.slice(0, 6).join(', ') + '.');
                     }
                 }
@@ -1849,7 +1744,7 @@ SELESAI"></textarea>
             addDetail('Kategori', category);
 
             if (fix.length === 0) fix.push('Tidak ditemukan kesalahan besar pada flowchart.');
-            if (suggest.length === 0) suggest.push('Flowchart dan pseudocode sudah baik. Periksa kembali kerapian posisi simbol, arah panah, dan kesesuaian dengan soal sebelum dikirim ke guru.');
+            if (suggest.length === 0) suggest.push('Flowchart dan pseudocode sudah baik. Periksa kembali kerapian posisi simbol, arah panah, dan kesesuaian dengan studi kasus.');
 
             document.getElementById('analysis-results').classList.remove('hidden');
 
@@ -1882,309 +1777,6 @@ SELESAI"></textarea>
 
 
         // DATA SDK + LOCAL FALLBACK
-        let allSubmissions = [];
-        let usingLocalFallback = false;
-
-        const deletedMemoryIds = new Set();
-
-        function loadLocalSubmissions() {
-            try { return JSON.parse(localStorage.getItem('flowchart_submissions') || '[]'); }
-            catch (e) { return []; }
-        }
-        function saveLocalSubmissions(data) {
-            try { localStorage.setItem('flowchart_submissions', JSON.stringify(data)); }
-            catch (e) { }
-        }
-
-        function loadDeletedSubmissionIds() {
-            try { return JSON.parse(localStorage.getItem('flowchart_deleted_ids') || '[]'); }
-            catch (e) { return []; }
-        }
-        function saveDeletedSubmissionIds(ids) {
-            try { localStorage.setItem('flowchart_deleted_ids', JSON.stringify([...new Set(ids)])); }
-            catch (e) { }
-        }
-        function rememberDeletedId(id) {
-            if (!id) return;
-            const cleanId = String(id);
-            deletedMemoryIds.add(cleanId);
-            const ids = loadDeletedSubmissionIds();
-            ids.push(cleanId);
-            saveDeletedSubmissionIds(ids);
-        }
-        function isDeletedLocally(item) {
-            const id = getSubmissionId(item);
-            return deletedMemoryIds.has(id) || loadDeletedSubmissionIds().includes(id);
-        }
-
-        const dataHandler = {
-            onDataChanged(data) {
-                const incoming = Array.isArray(data) ? data : [];
-                allSubmissions = incoming.filter(item => !isDeletedLocally(item));
-                renderGuruList();
-            }
-        };
-
-        async function initApp() {
-            if (window.dataSdk && typeof window.dataSdk.init === 'function') {
-                const r = await window.dataSdk.init(dataHandler);
-                if (r?.isOk) return;
-            }
-            usingLocalFallback = true;
-            allSubmissions = loadLocalSubmissions().filter(item => !isDeletedLocally(item));
-            renderGuruList();
-        }
-        initApp();
-
-        document.getElementById('submit-form').addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const btn = this.querySelector('[type="submit"]');
-            btn.disabled = true;
-            btn.textContent = 'Mengirim...';
-
-            const nama = document.getElementById('nama-siswa').value.trim();
-            const kelas = document.getElementById('kelas-siswa').value.trim();
-            const judul = document.getElementById('judul-tugas').value.trim();
-            const soalKasus = document.getElementById('soal-kasus') ? document.getElementById('soal-kasus').value.trim() : '';
-            const pseudocode = document.getElementById('pseudocode-editor').value.trim();
-
-            if (!window._lastAnalysis) runAnalysis();
-            const analisis = window._lastAnalysis ? JSON.stringify(window._lastAnalysis) : '';
-
-            if (allSubmissions.length >= 999) {
-                showToast('Batas 999 tugas tercapai', 'error');
-                btn.disabled = false;
-                btn.textContent = '📨 Kirim Tugas ke Guru';
-                return;
-            }
-
-            let flowchartImg = '';
-            try { flowchartImg = await getCanvasBase64(); } catch (e) { flowchartImg = ''; }
-
-            const payload = {
-                nama_siswa: nama,
-                kelas,
-                judul_tugas: judul,
-                soal_kasus: soalKasus.substring(0, 2000),
-                flowchart_image: flowchartImg,
-                pseudocode: pseudocode.substring(0, 2000),
-                hasil_analisis: analisis.substring(0, 2000),
-                waktu_pengumpulan: new Date().toISOString(),
-                status: 'Dikirim'
-            };
-
-            let ok = false;
-            if (!usingLocalFallback && window.dataSdk && typeof window.dataSdk.create === 'function') {
-                const result = await window.dataSdk.create(payload);
-                ok = !!result?.isOk;
-            }
-
-            if (!ok) {
-                usingLocalFallback = true;
-                payload.__backendId = 'local-' + Date.now();
-                allSubmissions.push(payload);
-                saveLocalSubmissions(allSubmissions);
-                renderGuruList();
-                ok = true;
-            }
-
-            if (ok) {
-                showToast('Tugas berhasil dikirim');
-                const status = document.getElementById('submit-status');
-                status.textContent = 'Tugas terkirim pada ' + new Date().toLocaleString('id-ID');
-                status.classList.remove('hidden');
-                status.className = 'text-sm text-center text-green-600';
-            } else {
-                showToast('Gagal mengirim tugas', 'error');
-            }
-            btn.disabled = false;
-            btn.textContent = '📨 Kirim Tugas ke Guru';
-        });
-
-        // GURU
-        const GURU_PASS = 'guru2024';
-        function loginGuru() {
-            if (document.getElementById('guru-pass').value === GURU_PASS) {
-                document.getElementById('guru-gate').classList.add('hidden');
-                document.getElementById('guru-content').classList.remove('hidden');
-                renderGuruList();
-            } else {
-                document.getElementById('guru-error').classList.remove('hidden');
-            }
-        }
-
-        async function removeItemFromDataSdk(item) {
-            if (usingLocalFallback || !window.dataSdk) return false;
-            const candidates = ['delete', 'remove', 'destroy'];
-            for (const name of candidates) {
-                if (typeof window.dataSdk[name] === 'function') {
-                    try {
-                        const result = await window.dataSdk[name](item);
-                        if (result?.isOk || result === true || result === undefined) return true;
-                    } catch (e) { }
-                }
-            }
-            return false;
-        }
-
-        function findSubmissionCard(id) {
-            return Array.from(document.querySelectorAll('#guru-list [data-id]')).find(el => el.dataset.id === String(id));
-        }
-
-        async function deleteSubmission(itemId) {
-            const cleanId = String(itemId);
-            const item = allSubmissions.find(x => getSubmissionId(x) === cleanId);
-
-            rememberDeletedId(cleanId);
-            allSubmissions = allSubmissions.filter(x => getSubmissionId(x) !== cleanId);
-            saveLocalSubmissions(allSubmissions);
-
-            const card = document.querySelector(`[data-id="${CSS.escape(cleanId)}"]`);
-            if (card) card.remove();
-            renderGuruList();
-            showToast('Tugas berhasil dihapus');
-
-            if (item) {
-                removeItemFromDataSdk(item);
-            }
-        }
-
-        async function deleteAllSubmissions() {
-            if (!allSubmissions.length) {
-                showToast('Belum ada tugas yang bisa dihapus', 'error');
-                return;
-            }
-
-            const items = [...allSubmissions];
-            items.forEach(item => rememberDeletedId(getSubmissionId(item)));
-
-            allSubmissions = [];
-            saveLocalSubmissions([]);
-            renderGuruList();
-            showToast('Semua tugas berhasil dihapus');
-
-            items.forEach(item => removeItemFromDataSdk(item));
-        }
-
-        function getSubmissionId(item) {
-            if (item.__backendId) return String(item.__backendId);
-            if (item.id) return String(item.id);
-            return 'item-' + String(item.waktu_pengumpulan || '') + '-' + String(item.nama_siswa || '') + '-' + String(item.judul_tugas || '');
-        }
-
-        function renderGuruList() {
-            const container = document.getElementById('guru-list');
-            const empty = document.getElementById('guru-empty');
-            const deleteAllBtn = document.getElementById('delete-all-btn');
-
-            allSubmissions = allSubmissions.filter(item => !isDeletedLocally(item));
-
-            document.getElementById('guru-count').textContent = allSubmissions.length;
-            if (deleteAllBtn) deleteAllBtn.disabled = allSubmissions.length === 0;
-
-            if (!allSubmissions.length) {
-                empty.classList.remove('hidden');
-                container.innerHTML = '';
-                return;
-            }
-
-            empty.classList.add('hidden');
-            container.innerHTML = '';
-
-            allSubmissions
-                .slice()
-                .sort((a, b) => new Date(b.waktu_pengumpulan || 0) - new Date(a.waktu_pengumpulan || 0))
-                .forEach(item => {
-                    const itemId = getSubmissionId(item);
-                    const card = document.createElement('div');
-                    card.dataset.id = itemId;
-                    card.className = 'bg-white rounded-xl p-5 border border-blue-100 shadow-sm';
-
-                    let analisisHtml = '';
-                    try {
-                        const a = JSON.parse(item.hasil_analisis || '{}');
-                        const good = Array.isArray(a.good) ? a.good : [];
-                        const fix = Array.isArray(a.fix) ? a.fix : [];
-                        const suggest = Array.isArray(a.suggest) ? a.suggest : [];
-
-                        if (good.length || fix.length || suggest.length) {
-                            const makeList = (items, emptyText) => {
-                                if (!items.length) return `<p class="text-xs text-gray-400 italic">${emptyText}</p>`;
-                                return `<ul class="list-disc pl-5 text-xs text-gray-700 space-y-1">${items.map(x => `<li>${escapeHtml(String(x))}</li>`).join('')}</ul>`;
-                            };
-
-                            analisisHtml = `
-            <div class="mt-4 rounded-xl border border-blue-100 bg-blue-50/40 p-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h4 class="font-bold text-blue-800 text-sm">Detail Hasil Analisis AI</h4>
-                <div class="flex flex-wrap gap-2">
-                  <span class="text-xs bg-green-50 text-green-700 px-2 py-1 rounded-full">${good.length} hal baik</span>
-                  <span class="text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded-full">${fix.length} perlu diperbaiki</span>
-                  <span class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full">${suggest.length} saran</span>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div class="bg-white rounded-lg border border-green-100 p-3">
-                  <p class="font-semibold text-green-700 text-xs mb-2">Sudah Baik</p>
-                  ${makeList(good, 'Belum ada poin baik yang tercatat.')}
-                </div>
-                <div class="bg-white rounded-lg border border-amber-100 p-3">
-                  <p class="font-semibold text-amber-700 text-xs mb-2">Perlu Diperbaiki</p>
-                  ${makeList(fix, 'Tidak ada masalah utama.')}
-                </div>
-                <div class="bg-white rounded-lg border border-blue-100 p-3">
-                  <p class="font-semibold text-blue-700 text-xs mb-2">Saran Perbaikan</p>
-                  ${makeList(suggest, 'Tidak ada saran tambahan.')}
-                </div>
-              </div>
-            </div>`;
-                        } else {
-                            analisisHtml = '<p class="text-xs text-gray-400 my-2">Hasil analisis AI belum tersedia. Siswa perlu menekan tombol Analisis sebelum mengirim tugas.</p>';
-                        }
-                    } catch (e) {
-                        analisisHtml = '<p class="text-xs text-gray-400 my-2">Hasil analisis AI tidak dapat dibaca.</p>';
-                    }
-
-                    const waktu = item.waktu_pengumpulan ? new Date(item.waktu_pengumpulan).toLocaleString('id-ID') : '-';
-                    const flowchartImg = item.flowchart_image && item.flowchart_image.length > 100
-                        ? `<div class="my-3 rounded border bg-blue-50 p-2 overflow-x-auto">
-                                <img src="${item.flowchart_image}" alt="Flowchart siswa" class="w-full h-auto object-contain rounded bg-white" style="max-height:none; display:block;">
-                                <div class="mt-2 flex flex-wrap gap-2">
-                                    <a href="${item.flowchart_image}" target="_blank" class="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-blue-700">Buka gambar penuh</a>
-                                    <a href="${item.flowchart_image}" download="flowchart-siswa.svg" class="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-green-700">Unduh gambar</a>
-                                </div>
-                            </div>`
-                        : '<p class="text-xs text-gray-400 my-2">Gambar flowchart tidak tersedia</p>';
-                    const nama = escapeHtml(item.nama_siswa || '-');
-                    const kelas = escapeHtml(item.kelas || '-');
-                    const judul = escapeHtml(item.judul_tugas || '-');
-                    const kasus = escapeHtml(item.soal_kasus || '');
-                    const status = escapeHtml(item.status || 'Dikirim');
-                    const pcText = escapeHtml(item.pseudocode || '');
-                    const safeId = escapeHtml(itemId);
-
-                    card.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 mb-2">
-          <div>
-            <div><span class="font-bold text-blue-800">${nama}</span> <span class="text-sm text-gray-500">| ${kelas}</span></div>
-            <p class="text-sm text-gray-600 mt-1"><strong>Judul:</strong> ${judul}</p>
-            ${kasus ? `<p class="text-sm text-gray-600 mt-1"><strong>Soal/Kasus:</strong> ${kasus}</p>` : ''}
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">${status}</span>
-            <button type="button" onclick='deleteSubmission(${JSON.stringify(itemId).replace(/\u0027/g, "&#39;")})' class="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-xs font-semibold hover:bg-red-100">Hapus</button>
-          </div>
-        </div>
-        ${flowchartImg}
-        ${pcText ? `<pre class="text-xs bg-gray-50 p-3 rounded border mb-2 whitespace-pre-wrap max-h-32 overflow-y-auto">${pcText}</pre>` : ''}
-        ${analisisHtml}
-        <p class="text-xs text-gray-400 mt-2">Dikirim: ${waktu}</p>`;
-
-                    container.appendChild(card);
-                });
-        }
-
 
         lucide.createIcons();
     </script>
