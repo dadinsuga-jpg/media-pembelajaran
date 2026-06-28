@@ -1062,7 +1062,7 @@ SELESAI"></textarea>
             <p data-template-id="analisis-desc" class="canva-text mb-6">Klik tombol analisis untuk melihat bagian yang
                 sudah baik, perlu diperbaiki, dan saran perbaikan. Analisis akan menilai
                 kesesuaian pseudocode dan flowchart dengan studi kasus yang dipilih pada halaman pseudocode.</p>
-            <div class="action-row mb-6"><button onclick="runAnalysis()" class="btn-analysis"><i
+            <div class="action-row mb-6"><button id="btn-analyze" onclick="runAnalysis()" class="btn-analysis"><i
                         data-lucide="scan-search" style="width:16px;height:16px"></i> Analisis</button></div>
             <div id="analysis-results" class="space-y-4 hidden">
                 <div id="analysis-score" class="bg-white p-4 rounded-lg border border-blue-100 shadow-sm">
@@ -1704,8 +1704,14 @@ SELESAI"></textarea>
         }
 
         // ANALYSIS
-        function runAnalysis() {
+        async function runAnalysis() {
             syncSymbolTexts();
+
+            const analyzeBtn = document.getElementById('btn-analyze');
+            if (analyzeBtn) {
+                analyzeBtn.disabled = true;
+                analyzeBtn.textContent = '⏳ Menganalisis...';
+            }
 
             const good = [];
             const fix = [];
@@ -1732,14 +1738,25 @@ SELESAI"></textarea>
             };
             const isOutputText = s => {
                 const t = lower(s.text);
-                return t.includes('output') || t.includes('tampilkan') || t.includes('cetak') || t.includes('hasil') || t.includes('munculkan');
+                return t.includes('output') || t.includes('tampilkan') || t.includes('cetak') || t.includes('hasil') || t.includes('munculkan') || t.includes('tersimpan');
             };
             const isProcessText = s => {
                 const t = lower(s.text);
-                return t.includes('hitung') || t.includes('proses') || t.includes('total') || t.includes('jumlah') ||
-                    t.includes('rata') || t.includes('luas') || t.includes('keliling') || t.includes('diskon') ||
-                    t.includes('=') || t.includes('+') || t.includes('-') || t.includes('*') || t.includes('/') || t.includes('×') || t.includes(' x ');
-            };
+
+                return t.includes('proses') ||
+                    t.includes('hitung') ||
+                    t.includes('jumlah') ||
+                    t.includes('total') ||
+                    t.includes('rata') ||
+                    t.includes('luas') ||
+                    t.includes('keliling') ||
+                    t.includes('simpan') ||
+                    t.includes('simpan data') ||
+                    t.includes('masukkan ke') ||
+                    t.includes('set') ||
+                    t.includes('assign') ||
+                    t.includes('=');
+            }
             const isDecisionText = s => {
                 const t = lower(s.text);
                 return t.includes('?') || t.includes('jika') || t.includes('apakah') || t.includes('lebih besar') ||
@@ -1784,30 +1801,6 @@ SELESAI"></textarea>
                 detail.push({ label, value });
             }
 
-            function getKeywords(text) {
-                const stopwords = new Set([
-                    'yang', 'dan', 'atau', 'dari', 'untuk', 'dengan', 'pada', 'dalam', 'adalah', 'sebuah', 'suatu', 'buat', 'buatlah', 'flowchart', 'pseudocode',
-                    'algoritma', 'siswa', 'guru', 'kasus', 'soal', 'berupa', 'lalu', 'kemudian', 'akan', 'harus', 'diberikan', 'ditentukan', 'menjadi',
-                    'input', 'output', 'proses', 'tampilkan', 'masukkan', 'hitung', 'menghitung', 'nilai', 'hasil'
-                ]);
-                const words = lower(text).replace(/[.,;:!?()[\]{}"']/g, ' ').split(/\s+/).filter(Boolean);
-                const keywords = [];
-                words.forEach(w => {
-                    if ((w.length >= 4 || /^\d+$/.test(w)) && !stopwords.has(w) && !keywords.includes(w)) keywords.push(w);
-                });
-                return keywords.slice(0, 14);
-            }
-
-            function countKeywordMatch(keywords, targetText) {
-                let count = 0;
-                const missing = [];
-                keywords.forEach(k => {
-                    if (targetText.includes(k)) count++;
-                    else missing.push(k);
-                });
-                return { count, missing };
-            }
-
             function checkRequiredConcept(label, requiredWords, suggestionText) {
                 const missingWords = requiredWords.filter(word => !combinedWorkText.includes(word));
                 if (missingWords.length === 0) {
@@ -1830,45 +1823,102 @@ SELESAI"></textarea>
                 suggest.push('Isi kolom Soal/Kasus pada halaman Flowchart sebelum menekan tombol Analisis.');
             } else {
                 good.push('Studi kasus sudah dipilih dan dipakai sebagai dasar analisis.');
-                const keywords = getKeywords(soalKasus);
-                const match = countKeywordMatch(keywords, combinedWorkText);
-                const percent = keywords.length ? Math.round((match.count / keywords.length) * 100) : 0;
-                addDetail('Kesesuaian dengan kasus', percent + '% kata kunci cocok');
+                addDetail('Kesesuaian dengan kasus', 'Sedang dianalisis AI...');
 
-                if (keywords.length >= 3) {
-                    if (percent >= 55) {
-                        good.push('Isi flowchart/pseudocode sudah cukup sesuai dengan kata kunci pada soal/kasus.');
-                    } else {
-                        minus(15);
-                        fix.push('Isi flowchart/pseudocode belum cukup mencerminkan studi kasus yang dipilih.');
-                        suggest.push('Masukkan kata penting dari soal ke dalam simbol dan pseudocode, misalnya data input, proses perhitungan, kondisi, dan output yang diminta. Kata yang belum tampak: ' + match.missing.slice(0, 6).join(', ') + '.');
-                    }
+                // AI Semantic Analysis
+                let aiResult = null;
+                try {
+                    const aiPrompt = `Kamu adalah asisten penilaian media pembelajaran algoritma untuk siswa SMP/SMA.
+
+Soal/kasus yang diberikan kepada siswa:
+"${soalKasus}"
+
+Isi flowchart siswa (teks dari semua simbol):
+"${allFlowText}"
+
+Pseudocode siswa:
+"${pc}"
+
+Tugasmu: Nilai apakah flowchart dan pseudocode siswa sudah mencerminkan solusi yang benar untuk soal tersebut.
+
+Balas HANYA dalam format JSON berikut (tanpa teks lain, tanpa markdown):
+{
+  "percent": <angka 0-100 persen kesesuaian secara semantik>,
+  "good": [<maks 2 string pujian spesifik jika ada hal yang benar, kosong array jika tidak ada>],
+  "fix": [<maks 2 string masalah spesifik jika ada yang salah/kurang, kosong array jika tidak ada>],
+  "suggest": [<maks 2 string saran konkret perbaikan, kosong array jika tidak perlu>],
+  "score_penalty": <angka 0-20, pengurangan skor jika kesesuaian rendah>
+}
+
+Aturan penilaian:
+- Nilai secara SEMANTIK, bukan pencocokan kata persis. Contoh: "masukkan panjang sisi" = sama dengan "input sisi"
+- Jika flowchart kosong atau pseudocode kosong, percent = 0 dan score_penalty = 20
+- Fokus pada: apakah input yang diminta soal ada? apakah logika/proses utama ada? apakah output yang diminta ada?
+- Jangan kurangi nilai hanya karena siswa tidak menulis kata yang persis sama dengan soal`;
+
+                    const response = await fetch("https://api.anthropic.com/v1/messages", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            model: "claude-sonnet-4-6",
+                            max_tokens: 1000,
+                            messages: [{ role: "user", content: aiPrompt }]
+                        })
+                    });
+                    const data = await response.json();
+                    const rawText = data.content.map(i => i.text || '').join('').trim().replace(/```json|```/g, '').trim();
+                    aiResult = JSON.parse(rawText);
+                } catch (e) {
+                    console.warn('AI analysis failed, falling back to keyword match:', e);
                 }
 
-                const soal = lower(soalKasus);
-                if (soal.includes('luas persegi')) {
-                    checkRequiredConcept('menghitung luas persegi', ['sisi', 'luas'], 'Alur yang tepat: Mulai, input sisi, hitung luas = sisi × sisi, tampilkan luas, Selesai.');
-                }
-                if (soal.includes('total belanja') || soal.includes('belanja')) {
-                    checkRequiredConcept('menghitung total belanja', ['harga', 'total'], 'Alur yang tepat: Mulai, input harga barang, hitung total belanja, tampilkan total, Selesai.');
-                }
-                if (soal.includes('rata-rata') || soal.includes('rata rata')) {
-                    checkRequiredConcept('menghitung rata-rata', ['nilai', 'rata'], 'Alur yang tepat: Mulai, input beberapa nilai, hitung rata-rata, tampilkan hasil rata-rata, Selesai.');
-                }
-                if (soal.includes('ganjil') || soal.includes('genap')) {
-                    checkRequiredConcept('menentukan ganjil/genap', ['bilangan'], 'Alur yang tepat: input bilangan, cek bilangan MOD 2 = 0, jika Ya tampilkan Genap, jika Tidak tampilkan Ganjil.');
-                    if (decisionSymbols.length === 0) {
-                        minus(10);
-                        fix.push('Kasus ganjil/genap membutuhkan percabangan, tetapi simbol keputusan belum terlihat.');
-                        suggest.push('Tambahkan simbol keputusan untuk memeriksa kondisi bilangan MOD 2 = 0.');
+                if (aiResult) {
+                    // Update the detail entry we added
+                    const detailIdx = detail.findIndex(d => d.label === 'Kesesuaian dengan kasus');
+                    if (detailIdx >= 0) detail[detailIdx].value = aiResult.percent + '% (analisis AI)';
+                    else addDetail('Kesesuaian dengan kasus', aiResult.percent + '% (analisis AI)');
+
+                    if (aiResult.good) aiResult.good.forEach(g => good.push(g));
+                    if (aiResult.fix) aiResult.fix.forEach(f => fix.push(f));
+                    if (aiResult.suggest) aiResult.suggest.forEach(s => suggest.push(s));
+                    if (aiResult.score_penalty > 0) minus(aiResult.score_penalty);
+
+                    if (aiResult.percent >= 55) {
+                        good.push('Isi flowchart/pseudocode sudah cukup sesuai dengan soal/kasus yang diberikan.');
                     }
-                }
-                if (soal.includes('diskon')) {
-                    checkRequiredConcept('menghitung diskon', ['harga', 'diskon'], 'Alur yang tepat: input harga dan diskon, hitung potongan, hitung total akhir, tampilkan total bayar.');
-                    if (decisionSymbols.length === 0 && (soal.includes('jika') || soal.includes('apabila') || soal.includes('lebih'))) {
-                        minus(10);
-                        fix.push('Kasus diskon bersyarat membutuhkan percabangan, tetapi simbol keputusan belum terlihat.');
-                        suggest.push('Tambahkan simbol keputusan untuk memeriksa syarat diskon.');
+                } else {
+                    // Fallback: simple keyword match (relaxed stopwords)
+                    const stopwords = new Set(['yang', 'dan', 'atau', 'dari', 'untuk', 'dengan', 'pada', 'dalam', 'adalah', 'sebuah', 'suatu', 'buat', 'buatlah', 'flowchart', 'pseudocode', 'algoritma', 'siswa', 'guru', 'kasus', 'soal', 'berupa', 'lalu', 'kemudian', 'akan', 'harus', 'diberikan', 'ditentukan', 'menjadi']);
+                    const words = lower(soalKasus).replace(/[.,;:!?()[\]{}"']/g, ' ').split(/\s+/).filter(Boolean);
+                    const keywords = [...new Set(words.filter(w => w.length >= 4 && !stopwords.has(w)))].slice(0, 14);
+                    let matchCount = 0;
+                    const missing = [];
+                    keywords.forEach(k => { if (combinedWorkText.includes(k)) matchCount++; else missing.push(k); });
+                    const percent = keywords.length ? Math.round((matchCount / keywords.length) * 100) : 0;
+                    const detailIdx = detail.findIndex(d => d.label === 'Kesesuaian dengan kasus');
+                    if (detailIdx >= 0) detail[detailIdx].value = percent + '% kata kunci cocok';
+
+                    if (keywords.length >= 3) {
+                        if (percent >= 45) {
+                            good.push('Isi flowchart/pseudocode sudah cukup sesuai dengan kata kunci pada soal/kasus.');
+                        } else {
+                            minus(12);
+                            fix.push('Isi flowchart/pseudocode belum cukup mencerminkan studi kasus yang dipilih.');
+                            suggest.push('Masukkan konsep penting dari soal ke simbol dan pseudocode. Kata yang belum tampak: ' + missing.slice(0, 5).join(', ') + '.');
+                        }
+                    }
+
+                    const soal = lower(soalKasus);
+                    if (soal.includes('luas persegi')) checkRequiredConcept('menghitung luas persegi', ['sisi', 'luas'], 'Alur: Mulai → input sisi → hitung luas = sisi × sisi → tampilkan luas → Selesai.');
+                    if (soal.includes('total belanja') || soal.includes('belanja')) checkRequiredConcept('menghitung total belanja', ['harga', 'total'], 'Alur: Mulai → input harga → hitung total → tampilkan total → Selesai.');
+                    if (soal.includes('rata-rata') || soal.includes('rata rata')) checkRequiredConcept('menghitung rata-rata', ['nilai', 'rata'], 'Alur: Mulai → input nilai → hitung rata-rata → tampilkan hasil → Selesai.');
+                    if (soal.includes('ganjil') || soal.includes('genap')) {
+                        checkRequiredConcept('menentukan ganjil/genap', ['bilangan'], 'Alur: input bilangan → cek bilangan MOD 2 = 0 → tampilkan Genap/Ganjil.');
+                        if (decisionSymbols.length === 0) { minus(10); fix.push('Kasus ganjil/genap membutuhkan simbol keputusan, tetapi belum ada.'); }
+                    }
+                    if (soal.includes('diskon')) {
+                        checkRequiredConcept('menghitung diskon', ['harga', 'diskon'], 'Alur: input harga & diskon → hitung potongan → tampilkan total bayar.');
+                        if (decisionSymbols.length === 0 && (soal.includes('jika') || soal.includes('apabila') || soal.includes('lebih'))) { minus(10); fix.push('Kasus diskon bersyarat membutuhkan simbol keputusan.'); }
                     }
                 }
             }
@@ -1962,30 +2012,6 @@ SELESAI"></textarea>
                 } else good.push('Jumlah simbol sudah cukup untuk membentuk alur dasar flowchart.');
             }
 
-            const titleInput = document.getElementById('judul-tugas');
-            const title = titleInput ? lower(titleInput.value) : '';
-            const taskBasis = lower(soalKasus + ' ' + title);
-
-            if (taskBasis.includes('luas persegi')) {
-                const hasSisi = combinedWorkText.includes('sisi');
-                const hasLuas = combinedWorkText.includes('luas');
-                if (hasSisi && hasLuas && outputSymbols.length > 0) good.push('Isi flowchart sudah sesuai dengan tugas menghitung luas persegi.');
-                else { minus(15); fix.push('Isi flowchart belum sepenuhnya sesuai dengan tugas menghitung luas persegi.'); suggest.push('Alur yang tepat: input sisi, hitung luas = sisi × sisi, lalu tampilkan luas.'); }
-            }
-            if (taskBasis.includes('total belanja')) {
-                const hasHarga = combinedWorkText.includes('harga');
-                const hasTotal = combinedWorkText.includes('total');
-                if (hasHarga && hasTotal && outputSymbols.length > 0) good.push('Isi flowchart sudah sesuai dengan tugas menghitung total belanja.');
-                else { minus(15); fix.push('Isi flowchart belum sesuai dengan tugas menghitung total belanja.'); suggest.push('Alur yang tepat: input harga barang, hitung total belanja, lalu tampilkan total.'); }
-            }
-            if (taskBasis.includes('rata-rata') || taskBasis.includes('rata rata')) {
-                const hasNilai = combinedWorkText.includes('nilai');
-                const hasRata = combinedWorkText.includes('rata');
-                if (hasNilai && hasRata && outputSymbols.length > 0) good.push('Isi flowchart sudah sesuai dengan tugas menghitung rata-rata.');
-                else { minus(15); fix.push('Isi flowchart belum sesuai dengan tugas menghitung rata-rata.'); suggest.push('Alur yang tepat: input beberapa nilai, hitung rata-rata, lalu tampilkan hasil rata-rata.'); }
-            }
-
-            const pcLower = pc.toLowerCase();
             if (pc.length > 10) {
                 good.push('Pseudocode sudah ditulis.');
                 if (/mulai|start/i.test(pc)) good.push('Pseudocode memiliki bagian awal.'); else { minus(4); fix.push('Pseudocode belum memiliki bagian MULAI.'); }
@@ -1997,15 +2023,7 @@ SELESAI"></textarea>
                     if (/endif|end if|akhir jika/i.test(pc)) good.push('Struktur percabangan pada pseudocode sudah memiliki penutup.');
                     else { minus(6); fix.push('Percabangan pada pseudocode belum ditutup dengan ENDIF atau Akhir Jika.'); suggest.push('Jika menggunakan IF, tutup percabangan dengan ENDIF agar strukturnya jelas.'); }
                 }
-                if (soalKasus) {
-                    const caseKeywords = getKeywords(soalKasus);
-                    const pcMatch = countKeywordMatch(caseKeywords, pcLower);
-                    if (caseKeywords.length >= 3 && pcMatch.count < Math.ceil(caseKeywords.length * 0.35)) {
-                        minus(8);
-                        fix.push('Pseudocode belum banyak memuat kata penting dari soal/kasus.');
-                        suggest.push('Sesuaikan pseudocode dengan soal, terutama pada bagian INPUT, proses perhitungan, kondisi, dan OUTPUT.');
-                    }
-                }
+                // Kesesuaian pseudocode dengan soal sudah ditangani oleh analisis AI di atas
             } else {
                 minus(12);
                 fix.push('Pseudocode belum ditulis atau masih terlalu singkat.');
@@ -2039,6 +2057,11 @@ SELESAI"></textarea>
             document.getElementById('suggest-list').innerHTML = suggest.map(t => '<li>' + escapeHtml(t) + '</li>').join('');
 
             window._lastAnalysis = { score, category, soal_kasus: soalKasus, good, fix, suggest, detail };
+
+            if (analyzeBtn) {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = '🔍 Analisis';
+            }
         }
 
         function getScoreCategory(score) {
