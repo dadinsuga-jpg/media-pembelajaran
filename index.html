@@ -35,7 +35,7 @@
             overflow: hidden;
             background: #f8fbff;
             transition: height 0.2s ease;
-            touch-action: none;
+            touch-action: pan-y;
             width: 100%;
         }
 
@@ -49,7 +49,7 @@
             font-size: 12px;
             user-select: none;
             -webkit-user-select: none;
-            touch-action: none;
+            touch-action: pan-y;
             border: 2px solid #3b82f6;
             min-width: 80px;
             min-height: 40px;
@@ -1504,7 +1504,8 @@ SELESAI"></textarea>
                 return;
             }
 
-            e.preventDefault();
+            // Jangan preventDefault dulu — biarkan scroll tetap jalan
+            // baru block di pointermove kalau sudah benar-benar drag
             selectSymbol(id);
             const isResize = e.target.classList.contains('resize-handle');
             activeAction = {
@@ -1517,7 +1518,8 @@ SELESAI"></textarea>
                 originalY: sym.y,
                 originalW: sym.w,
                 originalH: sym.h,
-                moved: false
+                moved: false,
+                scrollBlocked: false
             };
             symbolEl.setPointerCapture?.(e.pointerId);
         });
@@ -1534,7 +1536,26 @@ SELESAI"></textarea>
             if (!sym || !el) return;
             const dx = e.clientX - activeAction.startX;
             const dy = e.clientY - activeAction.startY;
-            if (Math.abs(dx) + Math.abs(dy) > 3) activeAction.moved = true;
+            const dist = Math.abs(dx) + Math.abs(dy);
+
+            if (dist > 6) activeAction.moved = true;
+
+            // Kalau jari bergerak lebih horizontal dari vertikal, anggap drag simbol
+            // Kalau lebih vertikal, biarkan scroll halaman
+            if (!activeAction.scrollBlocked && dist > 6) {
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    // Gerak horizontal → drag simbol, block scroll
+                    activeAction.scrollBlocked = true;
+                } else {
+                    // Gerak vertikal → scroll halaman, batalkan drag
+                    activeAction = null;
+                    return;
+                }
+            }
+
+            if (!activeAction.scrollBlocked) return;
+
+            e.preventDefault();
 
             if (activeAction.type === 'drag') {
                 sym.x = activeAction.originalX + dx;
