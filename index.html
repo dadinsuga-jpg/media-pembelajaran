@@ -1563,6 +1563,84 @@ SELESAI"></textarea>
         // Ganti URL ini setelah Worker berhasil di-deploy. Jangan letakkan API Key Gemini di HTML.
         const AI_ANALYZE_ENDPOINT = 'https://restless-block-5d8d.dindaatika852.workers.dev/api/analyze';
 
+        // Penilaian struktur flowchart dilakukan lokal agar skor AI tidak berdiri sendiri.
+        // Skor akhir: 70% Gemini + 30% pemeriksaan struktur, lalu diterapkan batas maksimum.
+        function evaluateFlowchartStructure(graph) {
+            const items = graph.symbols || [];
+            const links = graph.arrows || [];
+            const norm = value => String(value || '').toLowerCase().trim();
+            const isStart = s => s.type === 'terminator' && /^(mulai|start|awal)\b/.test(norm(s.label));
+            const isEnd = s => s.type === 'terminator' && /^(selesai|finish|end|akhir)\b/.test(norm(s.label));
+            const starts = items.filter(isStart);
+            const ends = items.filter(isEnd);
+            const incoming = Object.fromEntries(items.map(s => [s.id, 0]));
+            const outgoing = Object.fromEntries(items.map(s => [s.id, 0]));
+            links.forEach(a => {
+                if (Object.prototype.hasOwnProperty.call(outgoing, a.from)) outgoing[a.from]++;
+                if (Object.prototype.hasOwnProperty.call(incoming, a.to)) incoming[a.to]++;
+            });
+
+            const nonLabelSymbols = items.filter(s => s.type !== 'text-label');
+            const labelled = nonLabelSymbols.filter(s => norm(s.label).length >= 3);
+            const labelRatio = nonLabelSymbols.length ? labelled.length / nonLabelSymbols.length : 0;
+            const startOk = starts.length > 0;
+            const endOk = ends.length > 0;
+            const arrowOk = links.length > 0;
+            const disconnected = items.filter(s => {
+                if (s.type === 'text-label') return false;
+                if (isStart(s)) return outgoing[s.id] === 0;
+                if (isEnd(s)) return incoming[s.id] === 0;
+                return incoming[s.id] === 0 || outgoing[s.id] === 0;
+            });
+
+            let localScore = 0;
+            localScore += startOk ? 20 : 0;
+            localScore += endOk ? 20 : 0;
+            localScore += arrowOk ? 20 : 0;
+            localScore += items.length >= 3 ? 15 : Math.round(items.length / 3 * 15);
+            localScore += Math.round(labelRatio * 15);
+            const connectivityRatio = nonLabelSymbols.length
+                ? Math.max(0, (nonLabelSymbols.length - disconnected.length) / nonLabelSymbols.length)
+                : 0;
+            localScore += Math.round(connectivityRatio * 10);
+            localScore = Math.max(0, Math.min(100, localScore));
+
+            const issues = [];
+            const suggestions = [];
+            if (items.length < 3) {
+                issues.push('Flowchart memiliki kurang dari 3 simbol utama.');
+                suggestions.push('Lengkapi alur dasar dengan simbol Mulai, langkah utama, dan Selesai sesuai kebutuhan kasus.');
+            }
+            if (!startOk) {
+                issues.push('Simbol Mulai belum ditemukan atau belum menggunakan terminator dengan label Mulai.');
+                suggestions.push('Tambahkan simbol terminator berlabel Mulai pada awal alur.');
+            }
+            if (!endOk) {
+                issues.push('Simbol Selesai belum ditemukan atau belum menggunakan terminator dengan label Selesai.');
+                suggestions.push('Tambahkan simbol terminator berlabel Selesai pada akhir alur.');
+            }
+            if (!arrowOk && items.length > 1) {
+                issues.push('Belum ada panah yang menghubungkan simbol.');
+                suggestions.push('Hubungkan simbol dengan panah sesuai urutan langkah penyelesaian.');
+            }
+            if (disconnected.length) {
+                issues.push(disconnected.length + ' simbol utama belum terhubung dengan alur secara lengkap.');
+                suggestions.push('Pastikan Mulai memiliki panah keluar, Selesai memiliki panah masuk, dan simbol proses berada dalam alur.');
+            }
+            if (labelRatio < 1 && nonLabelSymbols.length) {
+                issues.push('Ada simbol yang belum memiliki keterangan yang cukup jelas.');
+                suggestions.push('Ganti teks bawaan dengan keterangan tindakan atau data yang spesifik.');
+            }
+
+            let scoreCap = 100;
+            if (items.length < 3) scoreCap = Math.min(scoreCap, 45);
+            if (!arrowOk && items.length > 1) scoreCap = Math.min(scoreCap, 45);
+            if (!startOk || !endOk) scoreCap = Math.min(scoreCap, 60);
+            if (disconnected.length > 0) scoreCap = Math.min(scoreCap, 65);
+
+            return { score: localScore, scoreCap, issues, suggestions, startOk, endOk, arrowOk, disconnectedCount: disconnected.length };
+        }
+
         async function runAnalysis() {
             syncSymbolTexts();
             const analyzeBtn = document.getElementById('btn-analyze');
@@ -1592,23 +1670,17 @@ SELESAI"></textarea>
 
             const graph = {
                 symbols: symbols.map((s, index) => ({
-                    id: String(s.id),
-                    type: String(s.type || 'unknown'),
-                    label: String(s.text || '').trim(),
-                    order: index + 1,
-                    x: Number(s.x) || 0,
-                    y: Number(s.y) || 0
+                    id: String(s.id), type: String(s.type || 'unknown'),
+                    label: String(s.text || '').trim(), order: index + 1,
+                    x: Number(s.x) || 0, y: Number(s.y) || 0
                 })),
                 arrows: arrows.map(a => {
                     const from = symbols.find(s => s.id === a.from);
                     const to = symbols.find(s => s.id === a.to);
                     return {
-                        from: String(a.from),
-                        from_label: from ? String(from.text || '') : '',
-                        from_side: String(a.fromSide || 'auto'),
-                        to: String(a.to),
-                        to_label: to ? String(to.text || '') : '',
-                        to_side: String(a.toSide || 'auto')
+                        from: String(a.from), from_label: from ? String(from.text || '') : '',
+                        from_side: String(a.fromSide || 'auto'), to: String(a.to),
+                        to_label: to ? String(to.text || '') : '', to_side: String(a.toSide || 'auto')
                     };
                 })
             };
@@ -1628,15 +1700,9 @@ SELESAI"></textarea>
 
             try {
                 const response = await fetch(AI_ANALYZE_ENDPOINT, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        case_text: soalKasus,
-                        pseudocode: pc,
-                        flowchart: graph
-                    })
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ case_text: soalKasus, pseudocode: pc, flowchart: graph })
                 });
-
                 let payload;
                 try { payload = await response.json(); }
                 catch (_) { throw new Error('Server AI mengirim respons yang tidak valid.'); }
@@ -1645,31 +1711,45 @@ SELESAI"></textarea>
                 }
 
                 const ai = payload.result;
-                const score = Math.max(0, Math.min(100, Math.round(Number(ai.score) || 0)));
-                const category = getScoreCategory(score);
+                const aiScore = Math.max(0, Math.min(100, Math.round(Number(ai.score) || 0)));
+                const structure = evaluateFlowchartStructure(graph);
+                const weightedScore = Math.round(aiScore * 0.70 + structure.score * 0.30);
+                const finalScore = Math.min(weightedScore, structure.scoreCap);
+                const category = getScoreCategory(finalScore);
                 const good = Array.isArray(ai.good) ? ai.good.slice(0, 8) : [];
                 const fix = Array.isArray(ai.fix) ? ai.fix.slice(0, 8) : [];
                 const suggest = Array.isArray(ai.suggest) ? ai.suggest.slice(0, 8) : [];
+
+                structure.issues.forEach(x => fix.push(x));
+                structure.suggestions.forEach(x => suggest.push(x));
+                if (structure.startOk && structure.endOk && structure.arrowOk && structure.disconnectedCount === 0) {
+                    good.push('Struktur dasar flowchart memiliki Mulai, Selesai, panah, dan keterhubungan simbol.');
+                }
+                if (good.length === 0) good.push('Belum ada aspek yang dapat dinyatakan benar secara spesifik. Periksa catatan perbaikan.');
+                if (fix.length === 0) fix.push('Tidak ditemukan kekurangan utama berdasarkan pemeriksaan AI dan struktur.');
+                if (suggest.length === 0) suggest.push('Pertahankan alur yang sudah dibuat dan uji algoritma menggunakan beberapa contoh input.');
+
                 const dimensions = [
-                    { label: 'Pemahaman kasus', value: ai.case_understanding },
-                    { label: 'Logika algoritma', value: ai.logic_score },
-                    { label: 'Kualitas pseudocode', value: ai.pseudocode_score },
-                    { label: 'Kualitas flowchart', value: ai.flowchart_score },
-                    { label: 'Konsistensi keduanya', value: ai.consistency_score },
+                    { label: 'Skor Gemini AI (70%)', value: aiScore + '/100' },
+                    { label: 'Skor struktur lokal (30%)', value: structure.score + '/100' },
+                    { label: 'Batas maksimum struktur', value: structure.scoreCap + '/100' },
+                    { label: 'Pemahaman kasus (AI)', value: ai.case_understanding },
+                    { label: 'Logika algoritma (AI)', value: ai.logic_score },
+                    { label: 'Kualitas pseudocode (AI)', value: ai.pseudocode_score },
+                    { label: 'Kualitas flowchart (AI)', value: ai.flowchart_score },
+                    { label: 'Konsistensi (AI)', value: ai.consistency_score },
                     { label: 'Jumlah simbol', value: graph.symbols.length + ' simbol' },
                     { label: 'Jumlah panah', value: graph.arrows.length + ' koneksi' },
                     { label: 'Model AI', value: payload.model || 'Gemini' }
                 ].map(item => ({
                     label: item.label,
-                    value: typeof item.value === 'number' ? Math.max(0, Math.min(100, Math.round(item.value))) + '/100' : (item.value || '-')
+                    value: typeof item.value === 'number'
+                        ? Math.max(0, Math.min(100, Math.round(item.value))) + '/100'
+                        : (item.value || '-')
                 }));
 
-                if (good.length === 0) good.push('AI belum menemukan aspek yang dapat dinyatakan benar secara spesifik. Periksa catatan perbaikan.');
-                if (fix.length === 0) fix.push('Tidak ditemukan kekurangan utama berdasarkan data yang dianalisis AI.');
-                if (suggest.length === 0) suggest.push('Pertahankan alur yang sudah dibuat dan uji algoritma menggunakan beberapa contoh input.');
-
-                if (scoreBar) scoreBar.style.width = score + '%';
-                if (scoreText) scoreText.textContent = 'Skor AI: ' + score + '/100 (' + category + ') — ' + (ai.summary || 'Analisis semantik selesai.');
+                if (scoreBar) scoreBar.style.width = finalScore + '%';
+                if (scoreText) scoreText.textContent = 'Skor akhir: ' + finalScore + '/100 (' + category + ') — 70% Gemini + 30% struktur. ' + (ai.summary || 'Analisis selesai.');
                 if (scoreDetail) scoreDetail.innerHTML = dimensions.map(item =>
                     '<div class="bg-blue-50 rounded-lg px-3 py-2"><span class="font-semibold text-blue-700">' +
                     escapeHtml(item.label) + ':</span> ' + escapeHtml(String(item.value)) + '</div>'
@@ -1679,15 +1759,18 @@ SELESAI"></textarea>
                 if (suggestEl) suggestEl.innerHTML = suggest.map(t => '<li>' + escapeHtml(String(t)) + '</li>').join('');
 
                 window._lastAnalysis = {
-                    score, category, source: 'Gemini Semantic Analysis', model: payload.model || 'Gemini',
-                    summary: String(ai.summary || ''), soal_kasus: soalKasus,
-                    good, fix, suggest, detail: dimensions,
+                    score: finalScore, ai_score: aiScore, structure_score: structure.score,
+                    structure_score_cap: structure.scoreCap, category,
+                    source: 'Gemini Semantic Analysis + pemeriksaan struktur lokal',
+                    model: payload.model || 'Gemini', summary: String(ai.summary || ''),
+                    soal_kasus: soalKasus, good, fix, suggest, detail: dimensions,
+                    case_understanding: Number(ai.case_understanding) || 0,
                     pseudocode_score: Number(ai.pseudocode_score) || 0,
                     flowchart_score: Number(ai.flowchart_score) || 0,
                     logic_score: Number(ai.logic_score) || 0,
                     consistency_score: Number(ai.consistency_score) || 0
                 };
-                showToast('Analisis semantik Gemini berhasil.');
+                showToast('Analisis Gemini dan struktur flowchart berhasil.');
                 return true;
             } catch (error) {
                 console.error('Gemini Semantic Analysis error:', error);
